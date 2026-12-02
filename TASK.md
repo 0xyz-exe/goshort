@@ -1,20 +1,21 @@
 # Task and Verification Status
 
-## Implemented (source exists; not yet runtime-verified)
-- [x] Native Go server, configuration validation, SQLite schema, JSON REST API.
-- [x] Shortening, custom aliases, token-protected link details/stats/update/delete.
-- [x] Expiration, redirect count, cache, security headers, basic rate limit, UI.
-- [x] Unit/integration-style tests and initial documentation.
+## Implemented and locally verified
+- Native Go HTTP API, SQLite persistence, random/custom short codes, redirects and analytics.
+- Link expiration; one-time bearer-token management for details, updates, and deletes.
+- Bounded TTL cache, in-process creation rate limit, security headers, request validation.
+- Embedded responsive UI, Docker Compose with persistent database volume bound to loopback.
+- Go tests, race detector, vet, coverage, build, govulncheck; npm audit.
+- Playwright create/redirect, duplicate alias feedback, mobile/keyboard, axe accessibility scan, real screenshots.
+- Public repository `0xyz-exe/goshort`; README screenshot gallery.
 
-## Verification gates
-- [ ] Go formatting, vet, tests, race, coverage, build: Go absent on host; Docker execution pending.
-- [ ] Browser E2E, keyboard, responsive, accessibility scan: not run.
-- [ ] Docker build/runtime: not run.
-- [ ] Secret/diff review: pending.
-- [ ] Public repo, push, metadata, screenshots, CI, release: not run; require passing verification.
-- [ ] Live deployment: not authorized/available; no deployment URL.
+## Pending verification
+- Latest pushed CI run after Go 1.27.4 update.
+- Remote README image rendering and final repository readback.
+- No hosted deployment; no verified live URL.
+- No v1.0.0 release until final CI/readback pass.
 
-## Known next fixes
-- Rate limiting uses untrusted connection address as an ephemeral local key; deployment must have a proxy/network policy.
-- No public abuse-reporting/takedown tooling; no internet release until addressed.
-- Add automated Playwright suite, accessibility scan, persistence/restart integration checks, cache consistency/race interleavings; manually exercised smoke path is not exhaustive.
+## Limitations / remaining product scope
+- Single instance; SQLite, cache, and rate limiter are local-process only.
+- Axe automation is not a manual WCAG audit; Firefox/WebKit untested.
+- No public abuse reporting/takedown workflow. Do not operate as an open public shortener until this is addressed.

@@ -29,7 +29,7 @@ Screenshots are genuine local Playwright captures at 1440px and 390px. The short
 
 ## Requirements
 
-Go 1.27 or later. SQLite driver: `modernc.org/sqlite` (pure Go, no CGO). Docker optional. The local shell used during initial development has no Go binary; `docker run golang:1.27` is available for Go commands.
+Go 1.27.4 or later. SQLite driver: `modernc.org/sqlite` (pure Go, no CGO). Docker optional. The local shell used during initial development has no Go binary; `docker run golang:1.27.4` is available for Go commands.
 
 ## Run locally
 
