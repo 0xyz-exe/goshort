@@ -4,7 +4,7 @@
 
 A beginner-friendly URL shortener written in Go, using the standard HTTP server, SQLite, and a small vanilla-JavaScript interface.
 
-> Core API, UI, tests, and Docker setup implemented. Local checks passed. Public GitHub publication, accessibility audit, and release remain pending.
+> GoShort is an implemented, tested beginner project. It runs locally or in Docker; it is not a public hosted service.
 
 ## Project preview
 
@@ -24,6 +24,8 @@ Screenshots are genuine local Playwright captures at 1440px and 390px. The short
 - SQLite persistence, expiring links, disable/delete operations.
 - One-time bearer management token; only its SHA-256 hash is stored.
 - Temporary redirects, redirect count, bounded TTL cache, request rate limit.
+- Dark/light themes with a saved preference; responsive mobile layout.
+- Create, open, copy, clear, and manage links from the browser. Token-protected dialog shows redirect requests; disable/delete actions require no account.
 - Server-rendered home page; static CSS and JavaScript.
 - Security headers, bounded JSON bodies, structured request logs, health/readiness endpoints.
 
@@ -64,6 +66,7 @@ curl -i http://localhost:8080/api/v1/links \
 
 curl -i http://localhost:8080/s/go-guide
 # Set TOKEN to the one-time management token returned by link creation.
+TOKEN='paste-the-one-time-management-token-here'
 curl -i http://localhost:8080/api/v1/links/go-guide/stats -H "Authorization: Bearer $TOKEN"
 curl -i -X PATCH http://localhost:8080/api/v1/links/go-guide -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"active":false}'
 curl -i -X DELETE http://localhost:8080/api/v1/links/go-guide -H "Authorization: Bearer $TOKEN"
@@ -102,6 +105,8 @@ flowchart LR
 SQLite is source of truth. Cache stores only destination URLs; mutations invalidate under a synchronization gate. Redirect counts update atomically in SQLite. The process serializes DB connections for SQLite simplicity; WAL and busy timeout improve local behavior, not horizontal scaling.
 
 ## Development checks
+
+Automated Chromium E2E and axe-core WCAG 2.1 A/AA scans are included. These automated checks do not replace manual accessibility review.
 
 ```sh
 gofmt -w .

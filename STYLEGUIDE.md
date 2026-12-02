@@ -1,7 +1,7 @@
 # UI / UX Brief
 
 ## Direction
-A quiet, technical utility: graphite canvas, soft mint accent, clear form hierarchy, concise copy. Dark default with OS-aware color scheme metadata; avoid decorative dashboard components. Layout centers one primary conversion task, followed by a three-step explanation.
+A quiet, technical utility: graphite canvas, soft mint accent, clear form hierarchy, concise copy. Dark default with a saved, user-controlled light/dark theme toggle; avoid decorative dashboard components. Layout centers one primary conversion task, followed by a three-step explanation.
 
 ## Interaction
 - Visible labels and native URL/date inputs.

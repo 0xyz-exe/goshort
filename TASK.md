@@ -9,13 +9,14 @@
 - Playwright create/redirect, duplicate alias feedback, mobile/keyboard, axe accessibility scan, real screenshots.
 - Public repository `0xyz-exe/goshort`; README screenshot gallery.
 
-## Pending verification
-- Latest pushed CI run after Go 1.27.4 update.
-- Remote README image rendering and final repository readback.
-- No hosted deployment; no verified live URL.
-- No v1.0.0 release until final CI/readback pass.
+## Verified publication
+- Public repository: https://github.com/0xyz-exe/goshort
+- Latest confirmed remote CI commit and status: see GitHub Actions.
+- All four README screenshots load on the remote GitHub README.
+- No hosted deployment; no verified live URL. Local preview is loopback-only.
+- No v1.0.0 release; this remains an MVP portfolio project.
 
 ## Limitations / remaining product scope
 - Single instance; SQLite, cache, and rate limiter are local-process only.
-- Axe automation is not a manual WCAG audit; Firefox/WebKit untested.
+- Axe automated Chromium checks are not a manual WCAG audit; Firefox/WebKit untested.
 - No public abuse reporting/takedown workflow. Do not operate as an open public shortener until this is addressed.
