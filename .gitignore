@@ -1,0 +1,20 @@
+# Runtime data and local configuration
+.env
+.env.*
+!.env.example
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Build and test artifacts
+goshort
+goshort.exe
+coverage.out
+*.test
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
