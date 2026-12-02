@@ -13,6 +13,11 @@ goshort.exe
 coverage.out
 *.test
 
+# Playwright artifacts
+node_modules/
+playwright-report/
+test-results/
+
 # Editor / OS
 .vscode/
 .idea/

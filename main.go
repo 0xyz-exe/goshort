@@ -16,9 +16,9 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/url"
-	"net"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -268,7 +268,7 @@ var staticFiles embed.FS
 
 var page = template.Must(template.New("home").Parse(`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark light"><meta name="description" content="A fast, simple, privacy-minded URL shortener."><title>GoShort — Shorten links. Simplify sharing.</title><link rel="stylesheet" href="/assets/style.css"></head>
-<body><a class="skip" href="#main">Skip to content</a><header><a class="brand" href="/" aria-label="GoShort home"><span class="brandmark">G</span> GoShort</a><a class="github" href="https://github.com/0xyz-exe/goshort" rel="noreferrer">GitHub ↗</a></header><main id="main" tabindex="-1"><section class="hero"><p class="eyebrow"><span></span> SIMPLE LINKS. MORE SIGNAL.</p><h1>Shorten links.<br><em>Simplify sharing.</em></h1><p class="intro">A little less URL. A lot more room for what matters.</p><form id="shorten"><label for="url">Your long URL</label><div class="field"><span>↗</span><input id="url" name="url" type="url" maxlength="2048" placeholder="https://example.com/your-very-long-link" required autocomplete="url"></div><div class="options"><div><label for="alias">Custom alias <small>optional</small></label><div class="field alias"><span>/s/</span><input id="alias" name="custom_alias" maxlength="32" pattern="[A-Za-z0-9_-]{3,32}" placeholder="my-link"></div></div><div><label for="expires">Link expires <small>optional</small></label><div class="field"><input id="expires" name="expires_at" type="datetime-local"></div></div></div><button id="submit" type="submit">Shorten URL <b>↗</b></button><p class="hint">Free to use. No account required. Keep your management token safe.</p></form><div id="result" class="result" hidden aria-live="polite"></div><p id="status" class="status" role="status" aria-live="polite"></p></section><section class="how"><div><span class="number">01</span><h2>Drop in a link</h2><p>Paste any valid HTTP or HTTPS destination.</p></div><div><span class="number">02</span><h2>Make it yours</h2><p>Choose a memorable alias or let us create one.</p></div><div><span class="number">03</span><h2>Share away</h2><p>Copy your short link. Your original stays private.</p></div></section></main><footer><span>© GoShort · Built with Go, thoughtfully.</span><a href="/healthz">System status ↗</a></footer><script src="/assets/app.js" defer></script></body></html>`))
+<body><a class="skip" href="#main">Skip to content</a><header><a class="brand" href="/" ><span class="brandmark">G</span> GoShort</a><a class="github" href="https://github.com/0xyz-exe/goshort" rel="noreferrer">GitHub ↗</a></header><main id="main" tabindex="-1"><section class="hero"><p class="eyebrow"><span></span> SIMPLE LINKS. MORE SIGNAL.</p><h1>Shorten links.<br><em>Simplify sharing.</em></h1><p class="intro">A little less URL. A lot more room for what matters.</p><form id="shorten"><label for="url">Your long URL</label><div class="field"><span>↗</span><input id="url" name="url" type="url" maxlength="2048" placeholder="https://example.com/your-very-long-link" required autocomplete="url"></div><div class="options"><div><label for="alias">Custom alias <small>optional</small></label><div class="field alias"><span>/s/</span><input id="alias" name="custom_alias" maxlength="32" pattern="[A-Za-z0-9_-]{3,32}" placeholder="my-link"></div></div><div><label for="expires">Link expires <small>optional</small></label><div class="field"><input id="expires" name="expires_at" type="datetime-local"></div></div></div><button id="submit" type="submit">Shorten URL <b>↗</b></button><p class="hint">Free to use. No account required. Keep your management token safe.</p></form><div id="result" class="result" hidden aria-live="polite"></div><p id="status" class="status" role="status" aria-live="polite"></p></section><section class="how"><div><span class="number">01</span><h2>Drop in a link</h2><p>Paste any valid HTTP or HTTPS destination.</p></div><div><span class="number">02</span><h2>Make it yours</h2><p>Choose a memorable alias or let us create one.</p></div><div><span class="number">03</span><h2>Share away</h2><p>Copy your short link. Your original stays private.</p></div></section></main><footer><span>© GoShort · Built with Go, thoughtfully.</span><a href="/healthz">System status ↗</a></footer><script src="/assets/app.js" defer></script></body></html>`))
 
 func (a *application) routes() http.Handler {
 	mux := http.NewServeMux()
@@ -372,9 +372,24 @@ func (a *application) create(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	} else {
-		code, err = randomCode()
-		if err != nil {
-			writeError(w, 500, "INTERNAL_ERROR", "Unable to create link.")
+		for attempt := 0; attempt < 3; attempt++ {
+			code, err = randomCode()
+			if err != nil {
+				writeError(w, 500, "INTERNAL_ERROR", "Unable to create link.")
+				return
+			}
+			var exists int
+			if err := a.db.QueryRowContext(r.Context(), "SELECT EXISTS(SELECT 1 FROM links WHERE code=?)", code).Scan(&exists); err != nil {
+				writeError(w, 500, "INTERNAL_ERROR", "Unable to create link.")
+				return
+			}
+			if exists == 0 {
+				break
+			}
+			code = ""
+		}
+		if code == "" {
+			writeError(w, 500, "INTERNAL_ERROR", "Unable to create a unique short code.")
 			return
 		}
 	}
@@ -400,14 +415,36 @@ func (a *application) create(w http.ResponseWriter, r *http.Request) {
 	if expires != nil {
 		expiration = expires.Format(time.RFC3339Nano)
 	}
-	if _, err := a.db.ExecContext(r.Context(), `INSERT INTO links(code, original_url, management_token_hash, created_at, updated_at, expires_at) VALUES(?,?,?,?,?,?)`, code, destination, hex.EncodeToString(hash[:]), now, now, expiration); err != nil {
-		if strings.Contains(strings.ToLower(err.Error()), "unique") {
-			writeError(w, 409, "ALIAS_TAKEN", "That short code is already in use.")
+	if input.Alias != "" {
+		if _, err := a.db.ExecContext(r.Context(), `INSERT INTO links(code, original_url, management_token_hash, created_at, updated_at, expires_at) VALUES(?,?,?,?,?,?)`, code, destination, hex.EncodeToString(hash[:]), now, now, expiration); err != nil {
+			if strings.Contains(strings.ToLower(err.Error()), "unique") {
+				writeError(w, 409, "ALIAS_TAKEN", "That short code is already in use.")
+				return
+			}
+			a.logger.Error("create link", "error", err)
+			writeError(w, 500, "INTERNAL_ERROR", "Unable to create link.")
 			return
 		}
-		a.logger.Error("create link", "error", err)
-		writeError(w, 500, "INTERNAL_ERROR", "Unable to create link.")
-		return
+	} else {
+		inserted := false
+		for attempt := 0; attempt < 3; attempt++ {
+			code, err = randomCode()
+			if err != nil {
+				break
+			}
+			if _, err = a.db.ExecContext(r.Context(), `INSERT INTO links(code, original_url, management_token_hash, created_at, updated_at, expires_at) VALUES(?,?,?,?,?,?)`, code, destination, hex.EncodeToString(hash[:]), now, now, expiration); err == nil {
+				inserted = true
+				break
+			}
+			if !strings.Contains(strings.ToLower(err.Error()), "unique") {
+				break
+			}
+		}
+		if !inserted {
+			a.logger.Error("create link", "error", err)
+			writeError(w, 500, "INTERNAL_ERROR", "Unable to create a unique short code.")
+			return
+		}
 	}
 	var exp *string
 	if expires != nil {

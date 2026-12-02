@@ -1,3 +1,15 @@
+## Verified GoShort Practices
+
+- Native Go HTTP: use `net/http` ServeMux, small handlers, bounded JSON bodies, consistent error envelopes, and `httptest` integration tests.
+- SQLite: use `database/sql`, parameterized statements, uniqueness constraints, explicit migrations, UTC timestamps, WAL, and bounded busy timeout.
+- Link management: generate codes/tokens with `crypto/rand`; store only bearer-token hashes; never place tokens in URLs or logs.
+- Cache correctness: cap entries and TTL; SQLite stays authoritative; synchronize cache invalidation with mutations; test expiry, eviction, invalidation, and concurrent access.
+- Verification: format, unit/integration tests, race detection, vet, coverage, build, `govulncheck`; explicitly report skipped gates.
+- Browser E2E: exercise create, validation, keyboard/mobile paths; capture actual app screenshots; inspect for secrets before publication.
+- Public shortener operations: syntax validation cannot guarantee destination safety; establish abuse-reporting/takedown operations before public deployment.
+
+Practices reflect this implementation and local checks; validate current tools and versions when reusing them.
+
 # Reusable Engineering Notes
 
 These notes summarize implemented patterns, not separately installed Hermes skills.

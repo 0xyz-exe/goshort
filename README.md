@@ -4,7 +4,19 @@
 
 A beginner-friendly URL shortener written in Go, using the standard HTTP server, SQLite, and a small vanilla-JavaScript interface.
 
-> Work in progress: core API and UI are implemented locally. Tests, deployment, screenshots, repository publication, and release are not yet verified.
+> Core API, UI, tests, and Docker setup implemented. Local checks passed. Public GitHub publication, accessibility audit, and release remain pending.
+
+## Project preview
+
+![GoShort full-page desktop preview](docs/screenshots/preview.png)
+
+| Desktop | Mobile |
+|---|---|
+| ![Desktop](docs/screenshots/homepage-desktop.png) | ![Mobile](docs/screenshots/homepage-mobile.png) |
+
+![Shortened-link result](docs/screenshots/shorten-result.png)
+
+Screenshots are genuine local Playwright captures at 1440px and 390px. The short-link image masks the management-token notice.
 
 ## Features
 
@@ -43,7 +55,7 @@ SQLite resides in the named `goshort-data` volume. Do not use `down -v` unless d
 
 ## API
 
-`POST /api/v1/links` creates a link. Bearer token is returned only once. Keep it private; use the `Authorization: Bearer <token>` header for all management endpoints.
+`POST /api/v1/links` creates a link. It returns a management token once. Keep it private and send it in an `Authorization` header for link management.
 
 ```sh
 curl -i http://localhost:8080/api/v1/links \
@@ -51,9 +63,10 @@ curl -i http://localhost:8080/api/v1/links \
   -d '{"url":"https://example.com/articles/go","custom_alias":"go-guide"}'
 
 curl -i http://localhost:8080/s/go-guide
-curl -i http://localhost:8080/api/v1/links/go-guide/stats -H 'Authorization: Bearer <token>'
-curl -i -X PATCH http://localhost:8080/api/v1/links/go-guide -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' -d '{"active":false}'
-curl -i -X DELETE http://localhost:8080/api/v1/links/go-guide -H 'Authorization: Bearer <token>'
+# Set TOKEN to the one-time management token returned by link creation.
+curl -i http://localhost:8080/api/v1/links/go-guide/stats -H "Authorization: Bearer $TOKEN"
+curl -i -X PATCH http://localhost:8080/api/v1/links/go-guide -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"active":false}'
+curl -i -X DELETE http://localhost:8080/api/v1/links/go-guide -H "Authorization: Bearer $TOKEN"
 ```
 
 `GET /api/v1/stats` returns aggregate active link and click totals. `GET /api/v1/links/{code}` returns authorized link details. Expired links return 410. Redirects are 302. Counts measure redirect requests, not unique people.

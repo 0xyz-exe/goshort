@@ -1,0 +1,1 @@
+{"private":true,"scripts":{"test:e2e":"playwright test"},"devDependencies":{"@axe-core/playwright":"^4.14.1","@playwright/test":"^1.56.0"}}

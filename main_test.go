@@ -140,6 +140,33 @@ func TestCacheTTLAndCapacity(t *testing.T) {
 		t.Fatalf("capacity exceeded: %d", len(c.items))
 	}
 }
+func TestCreateRandomCodePersists(t *testing.T) {
+	a := testApp(t)
+	first := createLink(t, a, `{"url":"https://example.com/first"}`)
+	second := createLink(t, a, `{"url":"https://example.com/second"}`)
+	if first.Code != 201 || second.Code != 201 {
+		t.Fatalf("create statuses: %d %d", first.Code, second.Code)
+	}
+	var one, two string
+	var aResp, bResp struct {
+		Data struct {
+			Code string `json:"code"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(first.Body.Bytes(), &aResp); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(second.Body.Bytes(), &bResp); err != nil {
+		t.Fatal(err)
+	}
+	one, two = aResp.Data.Code, bResp.Data.Code
+	if one == "" || two == "" || one == two {
+		t.Fatalf("invalid generated codes: %q, %q", one, two)
+	}
+	if !codePattern.MatchString(one) || !codePattern.MatchString(two) {
+		t.Fatalf("generated codes invalid: %q, %q", one, two)
+	}
+}
 func TestCacheConcurrentAccess(t *testing.T) {
 	c := newCache(100)
 	now := time.Now()
@@ -159,6 +186,39 @@ func TestCacheConcurrentAccess(t *testing.T) {
 		<-done
 	}
 }
+func TestDisableAndDeleteInvalidateCachedRedirect(t *testing.T) {
+	a := testApp(t)
+	created := createLink(t, a, `{"url":"https://example.com/old","custom_alias":"cache-key"}`)
+	var response struct {
+		Data struct {
+			Token string `json:"management_token"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(created.Body.Bytes(), &response); err != nil {
+		t.Fatal(err)
+	}
+	for _, method := range []string{"PATCH", "DELETE"} {
+		a.cache.put("cache-key", "https://example.com/old", time.Now().Add(time.Minute))
+		body := `{"active":false}`
+		if method == "DELETE" {
+			body = ""
+		}
+		req := httptest.NewRequest(method, "/api/v1/links/cache-key", strings.NewReader(body))
+		req.Header.Set("Authorization", "Bearer "+response.Data.Token)
+		if method == "PATCH" {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		w := httptest.NewRecorder()
+		a.routes().ServeHTTP(w, req)
+		if (method == "PATCH" && w.Code != 200) || (method == "DELETE" && w.Code != 204) {
+			t.Fatalf("%s status %d: %s", method, w.Code, w.Body.String())
+		}
+		if _, ok := a.cache.get("cache-key", time.Now()); ok {
+			t.Fatalf("%s did not invalidate cache", method)
+		}
+	}
+}
+
 func TestUpdateInvalidExpirationDoesNotPartiallyApply(t *testing.T) {
 	a := testApp(t)
 	created := createLink(t, a, `{"url":"https://example.com","custom_alias":"atomic"}`)
