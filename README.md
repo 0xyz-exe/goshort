@@ -14,9 +14,17 @@ A beginner-friendly URL shortener written in Go, using the standard HTTP server,
 |---|---|
 | ![Desktop](docs/screenshots/homepage-desktop.png) | ![Mobile](docs/screenshots/homepage-mobile.png) |
 
+### Light theme
+![Light theme](docs/screenshots/homepage-light.png)
+
+### Shortened-link result
 ![Shortened-link result](docs/screenshots/shorten-result.png)
 
-Screenshots are genuine local Playwright captures at 1440px and 390px. The short-link image masks the management-token notice.
+### Link management and redirect analytics
+![Link management and redirect analytics](docs/screenshots/link-management.png)
+![Redirect analytics](docs/screenshots/analytics.png)
+
+Screenshots are genuine local Playwright captures at 1440px and 390px. Management credentials are replaced with explicit redaction text. `analytics.png` shows per-link redirect-request counts in the management dialog, not a separate dashboard.
 
 ## Features
 
@@ -65,8 +73,8 @@ curl -i http://localhost:8080/api/v1/links \
   -d '{"url":"https://example.com/articles/go","custom_alias":"go-guide"}'
 
 curl -i http://localhost:8080/s/go-guide
-# Set TOKEN to the one-time management token returned by link creation.
-TOKEN='paste-the-one-time-management-token-here'
+# Paste the one-time management token returned by link creation:
+export TOKEN='<paste-token-here>'
 curl -i http://localhost:8080/api/v1/links/go-guide/stats -H "Authorization: Bearer $TOKEN"
 curl -i -X PATCH http://localhost:8080/api/v1/links/go-guide -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"active":false}'
 curl -i -X DELETE http://localhost:8080/api/v1/links/go-guide -H "Authorization: Bearer $TOKEN"
